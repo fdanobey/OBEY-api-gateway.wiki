@@ -62,6 +62,32 @@ Named levels resolve to ordered engine chains:
 
 ---
 
+## Admin UI
+
+Configure compression from the admin panel's **Compression** tab. The page opens with compression disabled and every field at its default value.
+
+![Token Compression settings](images/admin-compression.png)
+
+The page is grouped into sections — Global Behavior, Time Budgets, Protection Rules, RTK, Perplexity / ONNX, Precompressed Contexts, and Custom Pipelines — each mapping directly to the YAML keys documented below.
+
+### UI Setup
+
+1. **Enable globally** — tick **Enable token compression globally** under *Global Behavior*.
+2. **Pick a default level** — `None`, `Lite`, `Standard`, `Aggressive`, `Ultra`, `RTK`, or `Stacked`. `Standard` is a balanced starting point for multi-turn conversations.
+3. **Set an automatic threshold (optional)** — leave `0` to compress only when a request explicitly opts in, or enter a positive token count to auto-compress larger requests.
+4. **Adjust time budgets (optional)** — each enabled engine needs a positive millisecond budget; heavier levels default to `2000` ms and the light levels to `500` ms.
+5. **Review protection rules** — keep structured content (code blocks, URLs, file paths, JSON, identifiers, math, tool definitions) checked so it is preserved verbatim.
+6. **Add a custom pipeline (optional)** — click **+ Add Pipeline**, give it a name, and enter ordered, comma-separated engines (for example `rtk, standard, lite`).
+7. **Save** — click **Save**. Changes apply via hot reload; no restart is required.
+
+The screenshot below shows compression enabled with the `Standard` default level and a custom `terminal_then_prose` pipeline defined:
+
+![Token Compression configured](images/admin-compression-configured.png)
+
+> **Perplexity / ONNX:** Enabling the perplexity engine also requires an external ONNX model at the configured path and a compatible ONNX runtime in the gateway environment. The admin panel does not install either dependency.
+
+---
+
 ## Configuration
 
 ### Global Settings
