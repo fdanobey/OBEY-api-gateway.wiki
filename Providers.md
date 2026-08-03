@@ -130,15 +130,15 @@ Bedrock uses two maintained fallback catalogs so model IDs always match the prov
 
 Live `/models` or `ListFoundationModels` results are merged first; the matching fallback fills missing IDs. API-key mode dispatches by model family: current GPT-5.6/5.5/5.4 models use the Mantle Responses API, Claude models use the Anthropic Messages API, and open-weight models use Chat Completions. SDK mode uses Bedrock Converse for a unified request schema across runtime models. Legacy models are excluded. `manual_models` remains optional and additive; configured entries override/deduplicate built-ins.
 
-Maintainers synchronize both catalogs with [`scripts/sync-bedrock-fallback.ps1`](https://github.com/fdanobey/OBEY-api-gateway/blob/master/scripts/sync-bedrock-fallback.ps1). The weekly docs-first workflow verifies AWS endpoint compatibility, API compatibility, lifecycle status, and exact Programmatic Access IDs before opening an update PR. Removal requires two consecutive confirmations; region-specific live listing differences never remove a documented active model.
+Maintainers synchronize both catalogs with `scripts/sync-bedrock-fallback.ps1`. The weekly docs-first workflow verifies AWS endpoint compatibility, API compatibility, lifecycle status, and exact Programmatic Access IDs before opening an update PR. Removal requires two consecutive confirmations; region-specific live listing differences never remove a documented active model.
 
 ### Bedrock-Specific Options
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `cross_region_inference` | `false` | Prefix model IDs with region group (e.g. `us.`) |
-| `global_inference_profile` | `false` | Let AWS auto-select the optimal region |
-| `prompt_caching` | `false` | Enable prompt caching (Claude 3.5+ models) |
+| `cross_region_inference` | `false` | AWS SDK mode only: use a geographic inference-profile ID for models that publish one; unsupported and Mantle model IDs stay unchanged |
+| `global_inference_profile` | `false` | AWS SDK mode only: use a `global.` inference-profile ID for models that publish one; takes precedence over geographic cross-region inference |
+| `prompt_caching` | `false` | Enable prompt caching only where the selected Bedrock model/API explicitly supports cache checkpoints; no synthetic Mantle header is added |
 | `custom_vpc_endpoint` | `false` | Use `base_url` as-is (no auto-generation) |
 | `reasoning` | `true` | Enable extended thinking for supported models |
 
@@ -187,7 +187,7 @@ providers:
 
 The hosted NVIDIA catalog is volatile, so the gateway ships a small maintained fallback list for model discovery. It activates only when NVIDIA's live `/v1/models` request fails or returns an empty list. `manual_models` remains optional; configured values are merged first and therefore override/deduplicate the built-in entries.
 
-Maintainers synchronize the fallback with [`scripts/sync-nvidia-nim-fallback.ps1`](https://github.com/fdanobey/OBEY-api-gateway/blob/master/scripts/sync-nvidia-nim-fallback.ps1). The weekly GitHub Actions workflow requires the repository secret `NVIDIA_API_KEY`; it confirms retired/unreachable entries in two consecutive probes before opening a replacement PR. The scope is the hosted catalog at `https://integrate.api.nvidia.com/v1`, not the self-host NIM Support Matrix.
+Maintainers synchronize the fallback with [`scripts/sync-nvidia-nim-fallback.ps1`](../scripts/sync-nvidia-nim-fallback.ps1). The weekly GitHub Actions workflow requires the repository secret `NVIDIA_API_KEY`; it confirms retired/unreachable entries in two consecutive probes before opening a replacement PR. The scope is the hosted catalog at `https://integrate.api.nvidia.com/v1`, not the self-host NIM Support Matrix.
 
 ---
 
