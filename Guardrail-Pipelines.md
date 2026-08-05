@@ -62,6 +62,8 @@ Client Request
 
 ```yaml
 guardrails:
+  max_reinjection_entries: 256        # PII values tracked for re-injection (1–10000; default 256)
+
   providers:
     - name: secret-scanner
       type: regex
@@ -89,6 +91,9 @@ guardrails:
   pipelines:
     - name: standard
       failover_on_refusal: true
+      redaction_notice_instruction: null   # null = use DEFAULT_REDACTION_NOTICE_INSTRUCTION
+      instruction_insertion_mode: separate # separate | merged
+      refusal_phrase_list: null            # null = use DEFAULT_REFUSAL_PHRASES
       stages:
         - { name: pii-redact, provider: pii-detector, phase: pre_call, action: redact }
         - { name: secret-block, provider: secret-scanner, phase: pre_call, action: block }
@@ -104,9 +109,26 @@ guardrails:
       gpt-4-group: standard
     routes:
       "/v1/chat/completions": standard
+    failover_on_refusal:
+      vk_external: true
 ```
 
 ### Admin UI
+
+The Guardrails tab in the admin panel provides two modes:
+
+**Quick Setup** — Choose a common protection preset or create a rule in plain language:
+
+| Preset | Effect |
+|--------|--------|
+| Block harmful content | Adds OpenAI Moderation as a pre-call block stage |
+| Protect personal information | Adds PII detection with pre-call redact action |
+| Block prompt attacks | Adds Lakera Guard as a pre-call block stage |
+| Try another model after a refusal | Enables `failover_on_refusal` on the pipeline |
+
+**Create a custom rule** — Select a rule name, detection type (harmful/unsafe content, personal information, prompt injection, custom regex), phase (before/after sending to the model), and action (block, redact, mask, allow).
+
+**Advanced setup** — Expandable section that exposes the full YAML-equivalent provider, pipeline, and binding configuration for fine-grained control.
 
 ![Guardrails Configuration](images/admin-guardrails.png)
 
@@ -134,10 +156,32 @@ Client receives: "I'll reach out to john@example.com"
 
 ### Limits and Behavior
 
-- Up to 256 distinct values per request receive re-injection entries
+- Up to `max_reinjection_entries` distinct values per request receive re-injection entries (configurable 1–10000; default 256)
 - Identical values reuse the same placeholder (deduplication)
 - Configurable redaction-notice instruction text and insertion mode (`separate` or `merged`)
 - The re-injection map is held only in memory for the request duration
+- Values beyond the cap are still redacted but placeholders are not recorded for restoration
+
+### Redaction Notice Instruction
+
+When PII is redacted, the gateway prepends an instruction to the request telling the model to preserve placeholders. This instruction is configurable per-pipeline:
+
+```yaml
+pipelines:
+  - name: standard
+    redaction_notice_instruction: null   # null = use built-in default
+    instruction_insertion_mode: separate # separate | merged
+```
+
+| Mode | Behavior |
+|------|----------|
+| `separate` (default) | Inserts a new system message before all existing messages |
+| `merged` | Prepends the instruction into the existing leading system message (with blank-line separator) |
+
+The built-in default instruction tells the model:
+1. Treat placeholder tokens as valid input (don't refuse or warn)
+2. Proceed normally with the task, using placeholders where real values would appear
+3. Reproduce placeholders verbatim so the downstream layer can restore originals
 
 ---
 
@@ -158,6 +202,31 @@ The gateway detects when a model refuses a request and optionally fails over:
 - Skips providers with open circuit breakers
 - Each provider attempted at most once
 - Toggle: `failover_on_refusal` per-pipeline or per-binding (disabled by default)
+
+### Custom Refusal Phrases
+
+Each pipeline can override the default refusal phrase list:
+
+```yaml
+pipelines:
+  - name: strict
+    failover_on_refusal: true
+    refusal_phrase_list:
+      - "I cannot"
+      - "I'm unable to"
+      - "against my guidelines"
+      - "I must decline"
+```
+
+When `refusal_phrase_list` is absent (`null`), the built-in `DEFAULT_REFUSAL_PHRASES` list is used. Each entry is a case-insensitive regex pattern — validation rejects empty or uncompilable entries.
+
+Bindings can also enable refusal-failover independently:
+
+```yaml
+bindings:
+  failover_on_refusal:
+    vk_external: true    # Enables failover for this virtual key regardless of pipeline setting
+```
 
 ---
 

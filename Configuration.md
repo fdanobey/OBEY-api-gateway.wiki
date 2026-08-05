@@ -225,6 +225,75 @@ virtual_keys:
   database_path: "./keys.db"
 ```
 
+### Loop Detection
+
+```yaml
+loop_detection:
+  enabled: false                      # Opt-in agent loop detection
+  session_timeout_minutes: 30
+  max_sessions: 10000
+  history_depth: 5
+  thresholds:
+    warn_confidence: 0.30
+    throttle_confidence: 0.50
+    inject_confidence: 0.70
+    hardstop_confidence: 0.90
+  weights:
+    content_similarity: 0.25
+    tool_call_repetition: 0.20
+    response_stagnation: 0.15
+    token_velocity: 0.10
+    error_cycling: 0.15
+    context_growth: 0.10
+    cost_velocity: 0.05
+  throttle_delay_seconds: 2
+  injection_strategy: system_prompt_append
+```
+
+See [Agent Loop Detection](Agent-Loop-Detection) for full details.
+
+### Structured Output
+
+```yaml
+structured_output:
+  enabled: true
+  max_retries: 1
+  retry_temperature: 0
+  passthrough_providers: [openai]
+```
+
+See [Structured Output](Structured-Output) for full details.
+
+### Guardrails
+
+```yaml
+guardrails:
+  max_reinjection_entries: 256
+  providers: []
+  pipelines: []
+  global_default_pipeline: null
+  bindings: {}
+```
+
+See [Guardrail Pipelines](Guardrail-Pipelines) for full details.
+
+### Tool Compression
+
+```yaml
+tool_compression:
+  enabled: false
+  level: medium                       # low | medium | high | max
+  progressive_disclosure: false
+  pruning:
+    enabled: false
+    min_requests: 5
+  feedback_loop:
+    enabled: true
+    error_threshold: 0.10
+```
+
+See [Tool Definition Compression](Tool-Definition-Compression) for full details.
+
 ### System Tray (Windows)
 
 ```yaml

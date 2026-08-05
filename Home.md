@@ -34,6 +34,7 @@ AI providers go down. Rate limits hit. Models get deprecated. OBEY handles all o
 | [Persistent Memory](Persistent-Memory) | Cross-session memory extraction, decay, and injection with namespace isolation |
 | [Virtual Key Management](Virtual-Keys) | Per-caller keys with budgets, rate limits, model access, expiry |
 | [Guardrail Pipelines](Guardrail-Pipelines) | PII redaction, content moderation, prompt injection detection |
+| [Agent Loop Detection](Agent-Loop-Detection) | Detects and breaks repetitive agent loops with graduated enforcement |
 | [OpenAI OAuth Login](OAuth-and-Codex) | Browser-based sign-in with ChatGPT Plus/Pro subscription |
 | [Codex Backend](OAuth-and-Codex#codex-backend-translation) | Routes OAuth requests through ChatGPT Codex, translating APIs on the fly |
 | [Admin Panel & Dashboard](Admin-Panel-and-Dashboard) | Embedded web UIs for config, metrics, and logs |

@@ -16,17 +16,19 @@ The Admin Panel provides a visual interface for managing all gateway configurati
 
 | Tab | Purpose |
 |-----|---------|
-| **Server Settings** | Host, port, timeouts, TLS, admin auth |
-| **Providers** | Add/edit/remove providers, configure API keys |
-| **Model Groups** | Define model groups and priority ordering |
-| **Routing Settings** | CORS, request handling |
-| **Circuit Breaker** | Failure thresholds, backoff sequences |
-| **Logging** | Log levels, retention, body logging |
+| **Server Settings** | Host, port, timeouts, TLS, admin auth, dashboard, Prometheus, Codex backend URL |
+| **Providers** | Add/edit/remove providers, configure API keys, timeouts, connection pools |
+| **Model Groups** | Define model groups, priority ordering, per-model cost and tier |
+| **Routing Settings** | CORS, request handling, smart routing configuration |
+| **Circuit Breaker** | Failure thresholds, backoff sequences, success thresholds |
+| **Logging** | Log levels, retention, body logging, excluded fields |
 | **Caching** | Exact cache and semantic cache settings |
-| **Context** | Context window management settings |
-| **Streaming** | SSE reliability configuration |
-| **Virtual Keys** | Key creation, management, usage tracking |
-| **Guardrails** | Pipeline configuration, provider setup |
+| **Compression** | Token compression levels, engines, pipelines, perplexity/ONNX assets |
+| **Context** | Context window management, truncation strategy |
+| **Streaming** | SSE reliability configuration, keep-alive, truncation retry |
+| **Loop Detection** | Session tracking, confidence thresholds, signal weights, enforcement |
+| **Virtual Keys** | Key creation, management, budgets, rate limits, usage tracking |
+| **Guardrails** | Quick Setup wizard, custom rules, Advanced pipeline configuration |
 | **Structured Output** | JSON Schema validation settings, retries, passthrough providers |
 | **Persistent Memory** | Memory store config, browser, extraction, vector search, live stats |
 
@@ -68,13 +70,13 @@ The Dashboard provides real-time metrics, provider health, and log viewing via W
 
 | Tab | Purpose |
 |-----|---------|
-| **Metrics Overview** | Total requests, avg response time, request rate, active requests, cost, cache hit rate |
+| **Metrics Overview** | Total requests, avg response time, request rate, active requests, cost, cache hit rate, real-time charts |
 | **Provider Health** | Per-provider circuit breaker status, latency, error rates |
 | **Cost Breakdown** | Spending by provider and model |
-| **Compression** | Token compression events/timelines and tool compression statistics (reduction ratio, pruning, feedback levels, progressive disclosure) |
+| **Compression** | Token compression events/timelines, tool compression statistics (reduction ratio, pruning, feedback levels, progressive disclosure) |
 | **Recent Errors** | Latest error logs with details |
 | **Memory** | Persistent memory events timeline (injections, extractions, evictions), event type distribution, namespace activity |
-| **Log Viewer** | Searchable, filterable request log table |
+| **Log Viewer** | Searchable, filterable request log table with body viewing |
 
 ### Real-Time Metrics
 
@@ -200,10 +202,53 @@ curl -X POST http://localhost:8080/admin/onnx/install \
   -d '{"model_path":"./models/perplexity_scorer.onnx"}'    # Install assets
 ```
 
+### Tool Compression
+
+```bash
+# Get current tool compression statistics
+curl http://localhost:8080/admin/tool-compression/stats
+
+# Get feedback loop state per model group
+curl http://localhost:8080/admin/tool-compression/feedback
+
+# Test compression against a tools array without sending to a provider
+curl -X POST http://localhost:8080/admin/tool-compression/test \
+  -H 'Content-Type: application/json' \
+  -d '{"tools": [...], "model_group": "gpt-4-group"}'
+```
+
+### Loop Detection
+
+```bash
+# List active sessions (paginated)
+curl "http://localhost:8080/admin/loop-detection/sessions?limit=50&offset=0"
+
+# Get full session detail
+curl http://localhost:8080/admin/loop-detection/sessions/{session_id}
+
+# Reset a session's enforcement state
+curl -X POST http://localhost:8080/admin/loop-detection/sessions/{session_id}/reset
+
+# Aggregate statistics
+curl http://localhost:8080/admin/loop-detection/stats
+```
+
 ### Metrics
 
 ```bash
 curl -X POST http://localhost:8080/admin/metrics/reset-active  # Reset active request counter
+```
+
+### Provider Utilities
+
+```bash
+# Test connectivity to a provider (validates URL + auth)
+curl -X POST http://localhost:8080/admin/test-connection \
+  -H 'Content-Type: application/json' \
+  -d '{"provider_name": "openai"}'
+
+# Proxy provider's /v1/models endpoint (for model discovery in the UI)
+curl http://localhost:8080/admin/providers/models?provider=openai
 ```
 
 ---

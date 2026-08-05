@@ -102,6 +102,19 @@ memory:
 | `default_prompts` | `[]` | System prompts that identify the default assistant context |
 | `custom_sensitive_patterns` | `[]` | Additional regex patterns for sensitive content detection |
 
+### Qdrant Fields
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `qdrant.qdrant_url` | — | Qdrant HTTP/gRPC endpoint URL |
+| `qdrant.qdrant_collection` | `obey_memories` | Collection name for memory vectors |
+| `qdrant.similarity_threshold` | `0.7` | Minimum cosine similarity for retrieval (0.0–1.0) |
+| `qdrant.embedding_provider` | — | Provider name for embedding generation |
+| `qdrant.embedding_model` | — | Model name for embedding generation |
+| `qdrant.fts_weight` | `0.4` | Weight for BM25 lexical scoring in hybrid retrieval |
+| `qdrant.vector_weight` | `0.6` | Weight for vector similarity in hybrid retrieval |
+| `qdrant.vector_dimension` | `null` | Override auto-detected vector dimension (1–65536); `null` = auto-detect |
+
 ---
 
 ## Injection Strategies
@@ -190,9 +203,28 @@ memory:
     embedding_model: text-embedding-3-small
     fts_weight: 0.4
     vector_weight: 0.6
+    vector_dimension: null            # Optional: override auto-detected dimension (1–65536)
 ```
 
 When configured, memories are embedded and stored in Qdrant for semantic similarity search. The hybrid scorer combines BM25 lexical matches with vector similarity.
+
+### Vector Dimension Override
+
+By default, the gateway auto-detects the embedding vector dimension from either a built-in lookup table or by probing the embedding provider on first store. Set `vector_dimension` explicitly when:
+
+- Your Qdrant collection was created with a non-standard dimension
+- You use a custom or fine-tuned embedding model not in the lookup table
+- You want to skip the probe-on-first-store latency
+
+### Recreate Collection
+
+The Admin Panel's Persistent Memory tab includes a **Recreate Collection** button that drops and recreates the Qdrant collection. Use this when:
+
+- Changing `embedding_model` to a model with a different vector dimension
+- Migrating from one Qdrant instance to another
+- Recovering from index corruption
+
+> **Warning:** Recreating the collection permanently deletes all vector-indexed memories. SQLite entries are preserved, and memories will be re-indexed on next access if the vector tier is healthy.
 
 ---
 
@@ -218,6 +250,40 @@ model_groups:
 ```
 
 Precedence: model-group override > provider override > global config.
+
+---
+
+## Automatic Extraction Architecture
+
+When `auto_extract_enabled: true`, the gateway uses the **GatewayExtractionAdapter** — a production adapter that calls the configured extraction provider's chat-completions endpoint to extract structured memories from conversations.
+
+### How It Works
+
+1. After a response with ≥ `auto_extract_min_turns` conversation turns, extraction is scheduled asynchronously
+2. The adapter resolves the named provider from the live gateway configuration
+3. A system prompt instructs the model to extract facts, preferences, decisions, and context as structured JSON
+4. Extracted candidates are validated, classified, and persisted to the memory store
+5. New entries are automatically indexed in Qdrant (if configured) with background retry on failure
+
+### Hot-Reload Support
+
+The extraction adapter holds a reference to the live `Config` (behind a read-write lock), so:
+
+- **Toggling `auto_extract_enabled`** via hot-reload takes effect immediately — no restart required
+- **Changing `auto_extract_provider` or `auto_extract_model`** switches the extraction target on the next extraction cycle
+- **Adding or removing the extraction provider** from the providers list is reflected in real time
+
+This means you can enable automatic extraction, adjust its model, or disable it entirely through the Admin Panel without any downtime.
+
+### Extraction Prompt
+
+The adapter uses a structured system prompt that instructs the model to:
+- Extract concise, self-contained memory statements (5–4096 characters each)
+- Classify each as `preference`, `fact`, `context`, or `decision`
+- Respond as a JSON array of `{"content": "...", "memory_type": "..."}` objects
+- Return an empty array `[]` when no memories are worth extracting
+
+Temperature is fixed at `0.1` for deterministic extraction. The request timeout is 60 seconds.
 
 ---
 
