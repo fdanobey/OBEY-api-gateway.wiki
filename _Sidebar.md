@@ -7,6 +7,7 @@
 - [Providers](Providers)
 ### Core Features
 - [Routing & Failover](Routing-and-Failover)
+- [Smart Model Routing](Smart-Routing)
 - [Streaming](Streaming)
 - [Caching](Caching)
 - [Token Compression](Token-Compression)

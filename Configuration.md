@@ -294,6 +294,23 @@ tool_compression:
 
 See [Tool Definition Compression](Tool-Definition-Compression) for full details.
 
+### Smart Routing
+
+```yaml
+smart_routing:
+  enabled: false
+  classifier: heuristic               # heuristic | ml | llm | composite
+  cost_quality_threshold: 0.5
+  tier_boundaries:
+    fast_max: 0.3
+    balanced_max: 0.7
+  cascade:
+    enabled: false
+    max_escalations: 2
+```
+
+See [Smart Model Routing](Smart-Routing) for full details.
+
 ### System Tray (Windows)
 
 ```yaml
