@@ -19,7 +19,8 @@ The Admin Panel provides a visual interface for managing all gateway configurati
 | **Server Settings** | Host, port, timeouts, TLS, admin auth, dashboard, Prometheus, Codex backend URL |
 | **Providers** | Add/edit/remove providers, configure API keys, timeouts, connection pools |
 | **Model Groups** | Define model groups, priority ordering, per-model cost and tier |
-| **Routing Settings** | CORS, request handling, smart routing configuration |
+| **Routing Settings** | CORS, request handling |
+| **Smart Routing** | Complexity-aware tier selection, classifiers, cascade, budgets, ONNX assets, simulation |
 | **Circuit Breaker** | Failure thresholds, backoff sequences, success thresholds |
 | **Logging** | Log levels, retention, body logging, excluded fields |
 | **Caching** | Exact cache and semantic cache settings |
