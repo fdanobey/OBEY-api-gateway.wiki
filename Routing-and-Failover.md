@@ -70,7 +70,7 @@ client.chat.completions.create(model="gpt-4-group", ...)
 
 ### Version Fallback
 
-When `version_fallback_enabled: true`, the gateway tries older model versions before moving to different providers. Useful for models that frequently update.
+When `version_fallback_enabled: true`, the gateway sorts the whole group by version date (newest first) — the newest dated model is preferred even over lower-priority or cheaper models, undated models keep their normal priority/cost/latency order after all dated ones, and failover walks older versions before undated fallbacks. Useful for models that frequently update.
 
 ---
 
@@ -124,7 +124,7 @@ The gateway detects rate limiting across multiple signal types and instantly fai
 | Anthropic ISO reset headers | Parsed for exact reset time |
 | Weekly-quota providers | Per-provider cooldown overrides for providers like Nano-GPT |
 
-When rate-limited, the provider is temporarily skipped (not circuit-broken) and requests route to the next provider immediately.
+When rate-limited, the provider is temporarily skipped (not circuit-broken — rate-limit failures do not count toward the circuit-breaker threshold) and requests route to the next provider immediately. The cooldown also applies to streaming pass-through attempts, which consume the provider's `rate_limit_per_minute` tokens just like non-streaming requests.
 
 ---
 
@@ -164,6 +164,22 @@ models:
     cost_per_million_output_tokens: 0.9
     priority: 2      # Cheaper fallback
 ```
+
+---
+
+## Cache-Aware Routing
+
+When providers support prompt caching, the gateway can keep a conversation aligned with the provider that already holds its cached prefix, inject `cache_control` breakpoints for explicit-cache providers, and factor cached-token pricing into the equal-priority cost sort. This is configured under the **Routing Settings** tab alongside Retry and Reasoning Compatibility.
+
+![Routing Settings](images/admin-routing.png)
+
+See [Cache-Aware Routing](Cache-Aware-Routing) for full details.
+
+---
+
+## Reasoning-Model Failover
+
+Failing a reasoning model over to a different model family can corrupt context or trigger 400 errors if the previous model's reasoning state (thinking blocks, `reasoning_content`, and similar) is replayed as-is. The gateway's [Reasoning Compatibility](Reasoning-Compatibility) layer detects that state, strips or preserves it based on the source and target families, and normalizes reasoning parameters for the target — enabled by default so cross-model failover stays safe.
 
 ---
 

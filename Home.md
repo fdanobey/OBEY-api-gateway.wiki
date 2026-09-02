@@ -22,7 +22,8 @@ AI providers go down. Rate limits hit. Models get deprecated. OBEY handles all o
 
 | Feature | Description |
 |---------|-------------|
-| [Drop-in OpenAI Replacement](Providers) | Full `/v1/*` API compatibility (chat, completions, embeddings, images, audio, assistants) |
+| [Drop-in OpenAI Replacement](Providers) | Full `/v1/*` API compatibility (chat, completions, embeddings, images, audio) |
+| [Assistants & Responses API](Assistants-and-Responses-API) | Stateful `/v1/responses` and `/v1/assistants` surfaces backed by local SQLite |
 | [Multi-Provider Routing](Routing-and-Failover) | OpenAI, Ollama, AWS Bedrock, Groq, Together AI, NVIDIA NIM, vLLM, LM Studio |
 | [Automatic Failover](Routing-and-Failover) | Circuit breakers + retry with exponential backoff across providers |
 | [Smart Rate-Limit Handling](Routing-and-Failover#smart-rate-limit-failover) | Honors `Retry-After`, `X-RateLimit-Reset`, Anthropic headers, weekly quotas |
@@ -36,6 +37,8 @@ AI providers go down. Rate limits hit. Models get deprecated. OBEY handles all o
 | [Guardrail Pipelines](Guardrail-Pipelines) | PII redaction, content moderation, prompt injection detection |
 | [Agent Loop Detection](Agent-Loop-Detection) | Detects and breaks repetitive agent loops with graduated enforcement |
 | [Smart Model Routing](Smart-Routing) | Complexity-aware routing with tier selection, cascade, A/B testing, and online optimization |
+| [Cache-Aware Routing](Cache-Aware-Routing) | Sticky provider selection, cache-control breakpoint injection, cached-token-aware cost sorting |
+| [Reasoning Compatibility](Reasoning-Compatibility) | Safe cross-model failover for reasoning models: detect, strip/preserve, normalize, cost-attribute |
 | [OpenAI OAuth Login](OAuth-and-Codex) | Browser-based sign-in with ChatGPT Plus/Pro subscription |
 | [Codex Backend](OAuth-and-Codex#codex-backend-translation) | Routes OAuth requests through ChatGPT Codex, translating APIs on the fly |
 | [Admin Panel & Dashboard](Admin-Panel-and-Dashboard) | Embedded web UIs for config, metrics, and logs |
@@ -110,6 +113,10 @@ See [Installation](Installation) for all setup options.
 - **[Configuration](Configuration)** — Full config reference, environment variables
 - **[Providers](Providers)** — Supported providers and their setup
 - **[Routing & Failover](Routing-and-Failover)** — Intelligent routing, circuit breakers, priorities
+- **[Smart Model Routing](Smart-Routing)** — Complexity-aware tier selection and cascade
+- **[Cache-Aware Routing](Cache-Aware-Routing)** — Sticky selection and prompt-cache breakpoints
+- **[Reasoning Compatibility](Reasoning-Compatibility)** — Safe cross-model reasoning failover
+- **[Assistants & Responses API](Assistants-and-Responses-API)** — Stateful OpenAI-compatible surfaces
 - **[Streaming](Streaming)** — Streaming reliability features
 - **[Caching](Caching)** — Exact-match and semantic cache
 - **[Token Compression](Token-Compression)** — Multi-engine payload compression

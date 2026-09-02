@@ -8,6 +8,9 @@
 ### Core Features
 - [Routing & Failover](Routing-and-Failover)
 - [Smart Model Routing](Smart-Routing)
+- [Cache-Aware Routing](Cache-Aware-Routing)
+- [Reasoning Compatibility](Reasoning-Compatibility)
+- [Assistants & Responses API](Assistants-and-Responses-API)
 - [Streaming](Streaming)
 - [Caching](Caching)
 - [Token Compression](Token-Compression)

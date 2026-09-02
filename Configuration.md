@@ -311,6 +311,91 @@ smart_routing:
 
 See [Smart Model Routing](Smart-Routing) for full details.
 
+### Cache-Aware Routing
+
+```yaml
+cache_aware_routing:
+  enabled: false                 # Master switch (default: false)
+  stickiness_ttl_seconds: 300    # TTL for prefix → provider affinity (0 disables stickiness)
+  default_cache_min_tokens: 1024 # Fallback min prefix tokens eligible for caching
+  cost_sort_hit_rate: 0.0        # Assumed hit rate (0.0–1.0) for cache-aware cost sort
+```
+
+See [Cache-Aware Routing](Cache-Aware-Routing) for full details.
+
+### Reasoning Compatibility
+
+```yaml
+reasoning_compat:
+  enabled: true                       # Master switch (default: true)
+  strip_on_model_change: true         # Strip reasoning state on any model change
+  attribute_reasoning_cost: true      # Attribute reasoning-token spend in cost/metrics
+  conversation_model_affinity: true   # Track prefix → resolved model for attribution
+  effort_budget_map:                  # reasoning_effort → thinking.budget_tokens (all ≥ 1024)
+    minimal: 1024
+    low: 2048
+    medium: 8192
+    high: 16384
+    xhigh: 32768
+```
+
+See [Reasoning Compatibility](Reasoning-Compatibility) for full details.
+
+### Context Management
+
+```yaml
+context:
+  enabled: true                       # Automatic context truncation on overflow
+  truncation_strategy: remove_oldest  # remove_oldest | sliding_window
+  sliding_window_size: 10             # Messages kept for sliding_window
+  capabilities_cache_ttl_seconds: 3600
+  max_truncation_retries: 3
+  default_context_window: 32768       # Used when model capabilities are unknown
+```
+
+### Token Compression
+
+```yaml
+compression:
+  enabled: false                      # Disabled unless explicitly enabled
+```
+
+See [Token Compression](Token-Compression) for full details and per-level pipelines.
+
+### Persistent Memory
+
+```yaml
+memory:
+  enabled: false
+```
+
+See [Persistent Memory](Persistent-Memory) for full details.
+
+### Codex Search
+
+```yaml
+codex_search:
+  enabled: true                       # Defaults to enabled when a Codex provider exists
+  output_to_chat: true                # Append search results to visible chat history
+  base_url: "https://chatgpt.com/backend-api/codex/alpha/search"
+  timeout_seconds: 15                 # 1–120
+  max_iterations: 5                   # 1–20
+```
+
+See [OAuth & Codex](OAuth-and-Codex) for full details.
+
+### Codex Reasoning Allowlists
+
+```yaml
+# Additional model identifiers that accept Codex `xhigh` reasoning effort
+xhigh_models_allowlist:
+  - "my-custom-o-series-model"
+
+# Additional model identifiers that accept Codex reasoning parameters
+reasoning_models_allowlist:
+  - "my-custom-reasoning-model"
+```
+
 ### System Tray (Windows)
 
 ```yaml

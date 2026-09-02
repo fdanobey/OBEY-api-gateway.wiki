@@ -106,6 +106,49 @@ The gateway maintains an instructions store for Codex-capable providers. System 
 
 ---
 
+## Codex Search
+
+Codex-capable providers can execute web search as a tool during a turn. When Codex Search is enabled, the gateway runs the search backend, feeds results back into the model's reasoning loop (up to `max_iterations` rounds), and — by default — also appends the results to the visible assistant message so they persist in chat history instead of living only in tool-call metadata that context compression can strip.
+
+Codex Search **defaults to enabled whenever a Codex provider is configured**. Set `enabled: false` to turn it off explicitly.
+
+```yaml
+codex_search:
+  enabled: true        # Defaults to enabled when a Codex provider exists
+  output_to_chat: true # Append search results to the visible chat history (default: true)
+  base_url: "https://chatgpt.com/backend-api/codex/alpha/search"
+  timeout_seconds: 15  # Per-search timeout, 1–120 (default: 15)
+  max_iterations: 5    # Max search rounds per turn, 1–20 (default: 5)
+```
+
+| Field | Default | Range | Purpose |
+|-------|---------|-------|---------|
+| `enabled` | enabled when a Codex provider exists | — | Master switch |
+| `output_to_chat` | `true` | — | Persist results in visible chat, not just tool metadata |
+| `base_url` | ChatGPT Codex search endpoint | HTTP/HTTPS URL | Search backend URL |
+| `timeout_seconds` | `15` | 1–120 | Per-search timeout |
+| `max_iterations` | `5` | 1–20 | Max search rounds per turn |
+
+---
+
+## Reasoning Effort Allowlists
+
+Codex requests can carry reasoning parameters, including the `xhigh` effort level. Two allowlists let you extend which model identifiers accept these parameters beyond the built-in reasoning-model detection:
+
+```yaml
+# Models that accept Codex `xhigh` reasoning effort
+xhigh_models_allowlist:
+  - "my-custom-o-series-model"
+
+# Models that accept Codex reasoning parameters at all
+reasoning_models_allowlist:
+  - "my-custom-reasoning-model"
+```
+
+See [Reasoning Compatibility](Reasoning-Compatibility) for how reasoning effort maps to per-family parameters during failover.
+
+---
+
 ## Docker Considerations
 
 When running in Docker, the OAuth callback server needs to be reachable from the host browser:
