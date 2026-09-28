@@ -103,7 +103,7 @@ The tab is organized into sections:
 
 ## Classifier Modes
 
-The gateway offers four complexity classification strategies:
+The gateway offers five complexity classification strategies:
 
 | Mode | Description | Requirements |
 |------|-------------|--------------|
@@ -111,6 +111,9 @@ The gateway offers four complexity classification strategies:
 | `ml` (ONNX ML) | ONNX machine-learning model inference | `ml-router` build feature + trained model |
 | `llm` | Uses a configured LLM to assess complexity | Provider + model name |
 | `composite` | Weighted blend of heuristic + ML scores | `ml-router` build feature + trained model |
+| `jev` | Calibrated System One model returning typed scores + confidence across six complexity dimensions | Jev API key + endpoint |
+
+> **Jev classifier:** The `jev` mode calls an external System One decision model that returns typed Score/Choice answers with confidence, instead of a parsed text label. It gates on confidence and falls back to the heuristic/ML/LLM chain when uncertain or unavailable. See [Smart Routing with Jev](Smart-Routing-Jev-Classifier) for full setup, confidence gating, dimension weights, resilience, and metrics.
 
 > **Build feature:** The ML and Composite modes require the gateway to be compiled with `--features ml-router`. The standard release binary includes this feature. The ONNX artifact directory must contain `manifest.json`, `model.onnx`, `tokenizer.json`, and an `.onnxruntime/` subdirectory.
 
@@ -470,6 +473,7 @@ The assets are installed server-side (not in the browser). Docker users should m
 
 ## Next Steps
 
+- [Smart Routing with Jev](Smart-Routing-Jev-Classifier) — calibrated System One classifier with typed scores and confidence gating
 - [Routing & Failover](Routing-and-Failover) — standard priority-based routing (used as fallback)
 - [Configuration](Configuration) — full config reference
 - [Admin Panel & Dashboard](Admin-Panel-and-Dashboard) — monitoring

@@ -8,6 +8,7 @@
 ### Core Features
 - [Routing & Failover](Routing-and-Failover)
 - [Smart Model Routing](Smart-Routing)
+- [Smart Routing with Jev](Smart-Routing-Jev-Classifier)
 - [Cache-Aware Routing](Cache-Aware-Routing)
 - [Reasoning Compatibility](Reasoning-Compatibility)
 - [Assistants & Responses API](Assistants-and-Responses-API)
