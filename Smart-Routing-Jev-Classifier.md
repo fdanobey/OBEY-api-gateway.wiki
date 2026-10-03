@@ -158,7 +158,7 @@ Labels are bounded. `family` is normalized to `jev` or `laya`, `reason` and `sta
 
 **Upgrading from v0.6.6 or earlier:** the confidence and latency histograms previously carried a constant `classifier="jev"` label; it is now `family`. The consults, fallbacks, and discovery-refresh counters gained a `family` label. Update any dashboards or alerts that match on `classifier` for these series.
 
-**Known limitation (v0.6.7):** the per-decision smart-routing metrics that carry a `classifier` label do not yet have a `laya` value, so Laya decisions are reported there as `classifier="other"`. The `family`-labelled System One series above are unaffected and are the reliable way to observe Laya.
+The per-decision smart-routing metrics that carry a `classifier` label report Laya decisions as `classifier="laya"` (and Jev as `classifier="jev"`).
 
 ## Admin and dashboard
 
