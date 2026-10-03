@@ -299,7 +299,7 @@ See [Tool Definition Compression](Tool-Definition-Compression) for full details.
 ```yaml
 smart_routing:
   enabled: false
-  classifier: heuristic               # heuristic | ml | llm | composite
+  classifier: heuristic               # heuristic | ml | llm | composite | jev | laya
   cost_quality_threshold: 0.5
   tier_boundaries:
     fast_max: 0.3

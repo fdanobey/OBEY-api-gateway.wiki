@@ -89,7 +89,8 @@ The tab is organized into sections:
 
 | Section | Controls |
 |---------|----------|
-| **Core Routing Policy** | Enable/disable toggle, classifier mode dropdown (Heuristic / LLM / ONNX ML / Composite), cost/quality threshold slider, ONNX artifact directory, LLM classifier model |
+| **Core Routing Policy** | Enable/disable toggle, classifier mode dropdown (Heuristic / LLM / ONNX ML / Composite / Jev (System One) / Laya (System One)), cost/quality threshold slider, ONNX artifact directory, LLM classifier model |
+| **Jev Classifier / Laya Classifier** | One fieldset per System One family: base URL, model, API key / env name, timeout, confidence gates, low-confidence policy, character budget, discovery TTL, retries, backoff, and the six dimension weights (see [System One Classifiers](Smart-Routing-Jev-Classifier)) |
 | **Tier Boundaries and Context Safety** | Fast/balanced boundary values, reserved output tokens, provider overhead tokens, context safety margin, unknown-context-window policy |
 | **Cascade and Streaming** | Cascade enable toggle, max escalations, streaming cascade mode (Buffer / Early Signal), early signal tokens |
 | **Quality, Semantic Cache, and Optimizer** | Quality evaluator toggle + threshold, semantic response cache toggle + similarity threshold, online optimizer toggle + EMA alpha |
@@ -103,7 +104,7 @@ The tab is organized into sections:
 
 ## Classifier Modes
 
-The gateway offers five complexity classification strategies:
+The gateway offers six complexity classification strategies:
 
 | Mode | Description | Requirements |
 |------|-------------|--------------|
@@ -111,9 +112,10 @@ The gateway offers five complexity classification strategies:
 | `ml` (ONNX ML) | ONNX machine-learning model inference | `ml-router` build feature + trained model |
 | `llm` | Uses a configured LLM to assess complexity | Provider + model name |
 | `composite` | Weighted blend of heuristic + ML scores | `ml-router` build feature + trained model |
-| `jev` | Calibrated System One model returning typed scores + confidence across six complexity dimensions | Jev API key + endpoint |
+| `jev` | TypeSafe AI "System One" model returning typed scores + confidence across six complexity dimensions | Jev API key + endpoint |
+| `laya` | Convai Innovations "System One" model; same typed scoring as `jev` over the shared wire protocol | Laya API key + endpoint |
 
-> **Jev classifier:** The `jev` mode calls an external System One decision model that returns typed Score/Choice answers with confidence, instead of a parsed text label. It gates on confidence and falls back to the heuristic/ML/LLM chain when uncertain or unavailable. See [Smart Routing with Jev](Smart-Routing-Jev-Classifier) for full setup, confidence gating, dimension weights, resilience, and metrics.
+> **System One classifiers (`jev`, `laya`):** These modes call an external decision model that returns typed Score/Choice answers with confidence, instead of a parsed text label. They gate on confidence and fall back to the heuristic/ML/LLM chain when uncertain or unavailable. Both families share one implementation and differ only in defaults and confidence field. See [System One Classifiers](Smart-Routing-Jev-Classifier) for setup, confidence gating, dimension weights, resilience, and metrics.
 
 > **Build feature:** The ML and Composite modes require the gateway to be compiled with `--features ml-router`. The standard release binary includes this feature. The ONNX artifact directory must contain `manifest.json`, `model.onnx`, `tokenizer.json`, and an `.onnxruntime/` subdirectory.
 
@@ -354,9 +356,10 @@ This ensures the router never sends a request to a model that can't fit it, avoi
 ```yaml
 smart_routing:
   enabled: false
-  classifier: heuristic              # heuristic | ml | llm | composite
+  classifier: heuristic              # heuristic | ml | llm | composite | jev | laya
   ml_model_path: null                # Path to ONNX artifact directory
   classifier_model: null             # LLM model name (for llm classifier)
+  # jev: / laya:                     # System One blocks, see System One Classifiers page
   cost_quality_threshold: 0.5        # Cost vs quality tradeoff (0.0–1.0; 0=cost, 1=quality)
 
   tier_boundaries:
@@ -473,7 +476,7 @@ The assets are installed server-side (not in the browser). Docker users should m
 
 ## Next Steps
 
-- [Smart Routing with Jev](Smart-Routing-Jev-Classifier) — calibrated System One classifier with typed scores and confidence gating
+- [System One Classifiers (Jev & Laya)](Smart-Routing-Jev-Classifier) — calibrated decision-model classifiers with typed scores and confidence gating
 - [Routing & Failover](Routing-and-Failover) — standard priority-based routing (used as fallback)
 - [Configuration](Configuration) — full config reference
 - [Admin Panel & Dashboard](Admin-Panel-and-Dashboard) — monitoring
