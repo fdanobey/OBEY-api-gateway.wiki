@@ -217,12 +217,25 @@ prometheus:
   path: "/metrics"
 ```
 
+### Budget-Alert Webhooks
+
+```yaml
+webhooks:
+endpoints: # empty/absent = fully dormant (no enabled flag)
+- url: "https://hooks.example.com/budget-alerts" # https-only unless allowlisted
+secret: "whsec_<placeholder>" # Standard Webhooks HMAC key; omit for unsigned
+events: ["budget.warning", "budget.exhausted", "budget.reset"] # omit = all
+allowed_private_hosts: [] # exact-match hosts permitting http + private/LAN addresses
+```
+
+See [Budgets & Alerts](Budgets-and-Alerts) for event payloads, signature verification, and delivery semantics.
+
 ### Virtual Keys
 
 ```yaml
 virtual_keys:
-  enforcement: disabled               # disabled | optional | required
-  database_path: "./keys.db"
+enforcement: disabled # disabled | optional | required
+database_path: "./keys.db"
 ```
 
 ### Loop Detection

@@ -12,6 +12,7 @@
 - [Cache-Aware Routing](Cache-Aware-Routing)
 - [Reasoning Compatibility](Reasoning-Compatibility)
 - [Assistants & Responses API](Assistants-and-Responses-API)
+- [Anthropic Messages Front Door](Anthropic-Messages-Front-Door)
 - [Streaming](Streaming)
 - [Caching](Caching)
 - [Token Compression](Token-Compression)
@@ -20,6 +21,8 @@
 - [Persistent Memory](Persistent-Memory)
 ### Access Control
 - [Virtual Keys](Virtual-Keys)
+- [Budgets & Alerts](Budgets-and-Alerts)
+- [Cost Reports](Cost-Reports)
 - [Guardrail Pipelines](Guardrail-Pipelines)
 - [Agent Loop Detection](Agent-Loop-Detection)
 - [OAuth & Codex](OAuth-and-Codex)

@@ -29,6 +29,7 @@ The Admin Panel provides a visual interface for managing all gateway configurati
 | **Streaming** | SSE reliability configuration, keep-alive, truncation retry |
 | **Loop Detection** | Session tracking, confidence thresholds, signal weights, enforcement |
 | **Virtual Keys** | Key creation, management, budgets, rate limits, usage tracking |
+| **Webhooks** | Budget-alert endpoints (URL/secret/event filters), test send, delivery ledger, private-host allowlist |
 | **Guardrails** | Quick Setup wizard, custom rules, Advanced pipeline configuration |
 | **Structured Output** | JSON Schema validation settings, retries, passthrough providers |
 | **Persistent Memory** | Memory store config, browser, extraction, vector search, live stats |
@@ -71,7 +72,7 @@ The Dashboard provides real-time metrics, provider health, and log viewing via W
 
 | Tab | Purpose |
 |-----|---------|
-| **Metrics Overview** | Total requests, avg response time, request rate, active requests, cost, cache hit rate, real-time charts |
+| **Metrics Overview** | Total requests, avg response time, request rate, active requests, cost, cache hit rate, real-time charts, in-flight requests, recent budget alerts |
 | **Provider Health** | Per-provider circuit breaker status, latency, error rates |
 | **Cost Breakdown** | Spending by provider and model |
 | **Compression** | Token compression events/timelines, tool compression statistics (reduction ratio, pruning, feedback levels, progressive disclosure) |
@@ -110,6 +111,10 @@ Shows per-provider:
 - Average latency
 - Error rate
 - Request count
+
+### Recent Budget Alerts
+
+Within **Metrics Overview**, a panel lists the newest 20 budget alert events (warning / exhausted / reset) from the webhook alert subsystem — event type, scope, and fired-at time, newest first. The feed rides the regular metrics WebSocket snapshot, and events are visible here even when webhook delivery is failing (they come from the delivery ledger).
 
 ### Log Viewer
 
@@ -173,12 +178,32 @@ curl http://localhost:8080/admin/oauth/openai/status           # Check status
 curl -X POST http://localhost:8080/admin/oauth/openai/logout   # Logout
 ```
 
+### Webhooks
+
+```bash
+# Get webhooks config (secrets masked as [configured]) + endpoint failing state
+curl http://localhost:8080/admin/webhooks
+
+# Save the webhooks section (validate + apply; mask sentinel preserves stored secret)
+curl -X PUT http://localhost:8080/admin/webhooks \
+-H 'Content-Type: application/json' \
+-d '{ ... }'
+
+# Single test send (no retries; echoes observed status/error)
+curl -X POST http://localhost:8080/admin/webhooks/test \
+-H 'Content-Type: application/json' \
+-d '{"url": "https://hooks.example.com/budget-alerts"}'
+
+# Recent delivery attempts from the ledger (newest 50)
+curl "http://localhost:8080/admin/webhooks/deliveries?endpoint=https%3A%2F%2Fhooks.example.com%2Fbudget-alerts"
+```
+
 ### Dashboard Data
 
 ```bash
-curl http://localhost:8080/dashboard/metrics   # Current metrics snapshot
-curl http://localhost:8080/dashboard/errors    # Recent errors
-curl "http://localhost:8080/dashboard/logs?limit=100&provider=openai"  # Filtered logs
+curl http://localhost:8080/dashboard/metrics # Current metrics snapshot (incl. recent_budget_alerts)
+curl http://localhost:8080/dashboard/errors # Recent errors
+curl "http://localhost:8080/dashboard/logs?limit=100&provider=openai" # Filtered logs
 ```
 
 ### Memory
@@ -294,5 +319,6 @@ Key metrics include:
 ## Next Steps
 
 - [Configuration](Configuration) — full config reference
+- [Budgets & Alerts](Budgets-and-Alerts) — budget enforcement and alert webhooks
 - [Virtual Keys](Virtual-Keys) — key management details
 - [Guardrail Pipelines](Guardrail-Pipelines) — policy enforcement

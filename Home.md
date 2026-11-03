@@ -24,6 +24,7 @@ AI providers go down. Rate limits hit. Models get deprecated. OBEY handles all o
 |---------|-------------|
 | [Drop-in OpenAI Replacement](Providers) | Full `/v1/*` API compatibility (chat, completions, embeddings, images, audio) |
 | [Assistants & Responses API](Assistants-and-Responses-API) | Stateful `/v1/responses` and `/v1/assistants` surfaces backed by local SQLite |
+| [Anthropic Messages Front Door](Anthropic-Messages-Front-Door) | Native `/v1/messages` surface for Claude Code and Anthropic SDKs, translated through the normal pipeline |
 | [Multi-Provider Routing](Routing-and-Failover) | OpenAI, Ollama, AWS Bedrock, Groq, Together AI, NVIDIA NIM, vLLM, LM Studio |
 | [Automatic Failover](Routing-and-Failover) | Circuit breakers + retry with exponential backoff across providers |
 | [Smart Rate-Limit Handling](Routing-and-Failover#smart-rate-limit-failover) | Honors `Retry-After`, `X-RateLimit-Reset`, Anthropic headers, weekly quotas |
@@ -34,6 +35,8 @@ AI providers go down. Rate limits hit. Models get deprecated. OBEY handles all o
 | [Structured Output Validation](Structured-Output) | JSON Schema validation of model responses with automatic corrective retries |
 | [Persistent Memory](Persistent-Memory) | Cross-session memory extraction, decay, and injection with namespace isolation |
 | [Virtual Key Management](Virtual-Keys) | Per-caller keys with budgets, rate limits, model access, expiry |
+| [Budgets & Alerts](Budgets-and-Alerts) | Provider and virtual-key budgets with warn/exhausted thresholds and Standard Webhooks alert delivery |
+| [Cost Reports](Cost-Reports) | Billing-grade cost aggregation by day, provider, model, or virtual key with CSV export and reconciliation |
 | [Guardrail Pipelines](Guardrail-Pipelines) | PII redaction, content moderation, prompt injection detection |
 | [Agent Loop Detection](Agent-Loop-Detection) | Detects and breaks repetitive agent loops with graduated enforcement |
 | [Smart Model Routing](Smart-Routing) | Complexity-aware routing with tier selection, cascade, A/B testing, and online optimization |
@@ -117,6 +120,7 @@ See [Installation](Installation) for all setup options.
 - **[Cache-Aware Routing](Cache-Aware-Routing)** — Sticky selection and prompt-cache breakpoints
 - **[Reasoning Compatibility](Reasoning-Compatibility)** — Safe cross-model reasoning failover
 - **[Assistants & Responses API](Assistants-and-Responses-API)** — Stateful OpenAI-compatible surfaces
+- **[Anthropic Messages Front Door](Anthropic-Messages-Front-Door)** — Native `/v1/messages` for Claude Code
 - **[Streaming](Streaming)** — Streaming reliability features
 - **[Caching](Caching)** — Exact-match and semantic cache
 - **[Token Compression](Token-Compression)** — Multi-engine payload compression
@@ -124,6 +128,8 @@ See [Installation](Installation) for all setup options.
 - **[Structured Output](Structured-Output)** — JSON Schema validation with corrective retries
 - **[Persistent Memory](Persistent-Memory)** — Cross-session memory extraction and injection
 - **[Virtual Keys](Virtual-Keys)** — Multi-tenant key management
+- **[Budgets & Alerts](Budgets-and-Alerts)** — Budget thresholds and webhook alerts
+- **[Cost Reports](Cost-Reports)** — Billing-grade cost reporting and reconciliation
 - **[Guardrail Pipelines](Guardrail-Pipelines)** — Policy enforcement and PII protection
 - **[OAuth & Codex](OAuth-and-Codex)** — OpenAI OAuth and Codex backend
 - **[Admin Panel & Dashboard](Admin-Panel-and-Dashboard)** — Web UIs, API, metrics
