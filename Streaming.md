@@ -38,6 +38,23 @@ data: {"choices":[{"delta":{"content":"..."}}]}
 
 This prevents proxies, load balancers, and HTTP clients from closing the connection during extended model reasoning.
 
+### Data-Carrying Heartbeats
+
+Some clients measure progress by counting parsed SSE data events and ignore comment keep-alives entirely. When a streaming response is otherwise silent — no relay frames, no upstream content — the gateway additionally emits an empty-delta `chat.completion.chunk` `data:` event every `heartbeat_interval_seconds` so those clients' chunk timers never starve during long provider stalls or silent buffered dispatch:
+
+```
+data: {"choices":[{"delta":{},"index":0}]}
+```
+
+- Cadence is set by `streaming.heartbeat_interval_seconds` (default 15s; `0` disables, falling back to comment keep-alives alone)
+- Stops as soon as real content flows; the final replay is unchanged
+
+**Placeholder reasoning blobs (opt-in).** Some clients only count reasoning/content deltas as progress and will still show a stall — or abort — during long silent prefill (e.g. near-context-limit payloads). With `streaming.placeholder_reasoning: true`, heartbeat chunks carry a rotating placeholder `delta.reasoning` phase line ("Processing the request context…") that those clients render as thinking progress. The placeholder stops permanently at the first real reasoning or content delta and the final replay is unchanged. Requires `heartbeat_interval_seconds > 0`.
+
+### Reasoning Progress Relay
+
+During buffered dispatch (streaming upstream and reassembling SSE before the first client byte), the gateway relays upstream reasoning/thinking progress instead of holding it back, controlled by `streaming.relay_reasoning_progress` (default `true`). Set it to `false` to suppress reasoning deltas during the buffered phase.
+
 ### True Streaming Pass-Through
 
 For OpenAI-compatible providers, upstream SSE chunks are relayed token-by-token with no buffering overhead. This delivers sub-second time-to-first-token (TTFT) for most models.
@@ -75,11 +92,14 @@ All fields are optional with safe defaults:
 
 ```yaml
 streaming:
-  emit_early_event: true            # Synthetic role:assistant chunk before upstream responds
-  keepalive_interval_seconds: 5     # 0–60; 0 disables (axum default)
-  passthrough_enabled: true         # True SSE relay for capable providers
-  chunk_timeout_seconds: 60         # Max gap between SSE chunks (min 5)
-  retry_on_truncation: true         # Failover on suspicious finish_reason=length
+  emit_early_event: true           # Synthetic role:assistant chunk before upstream responds
+  keepalive_interval_seconds: 5    # 0–60; 0 disables (axum default)
+  passthrough_enabled: true        # True SSE relay for capable providers
+  chunk_timeout_seconds: 60        # Max gap between SSE chunks (min 5)
+  retry_on_truncation: true        # Failover on suspicious finish_reason=length
+  relay_reasoning_progress: true   # Relay reasoning/thinking progress during buffered dispatch
+  heartbeat_interval_seconds: 15   # Data-carrying heartbeat cadence; 0 disables
+  placeholder_reasoning: false     # Opt-in placeholder reasoning deltas on heartbeat chunks
 ```
 
 ### Admin UI

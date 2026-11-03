@@ -68,6 +68,9 @@ memory:
   auto_extract_model: gpt-4.1-mini
   auto_extract_min_turns: 4
   decay_schedule_hours: 24
+  consolidation_enabled: false
+  consolidation_provider: openai       # optional; falls back to auto_extract_provider
+  consolidation_model: gpt-4.1-mini    # optional; falls back to auto_extract_model
   max_memories_per_namespace: 1000
   allow_sensitive_storage: false
   show_feedback: true
@@ -96,6 +99,9 @@ memory:
 | `auto_extract_model` | — | Model to use for extraction |
 | `auto_extract_min_turns` | `4` | Minimum conversation turns before triggering extraction (1–100) |
 | `decay_schedule_hours` | `24` | How often relevance decay runs (1–8760) |
+| `consolidation_enabled` | `false` | Run memory consolidation after each decay pass (see below) |
+| `consolidation_provider` | — | Provider for consolidation decisions; empty falls back to `auto_extract_provider` |
+| `consolidation_model` | — | Model for consolidation decisions; empty falls back to `auto_extract_model` |
 | `max_memories_per_namespace` | `1000` | Maximum entries per namespace before eviction (1–100000) |
 | `allow_sensitive_storage` | `false` | When disabled, PII-like content is rejected |
 | `show_feedback` | `true` | Include memory metadata in response headers |
@@ -186,6 +192,39 @@ Memories that are not accessed decay over time:
 - Every `decay_schedule_hours`, unused memory scores are reduced
 - High-frequency accessed memories retain their scores
 - When entries exceed `max_memories_per_namespace`, lowest-scoring entries are evicted
+
+---
+
+## Memory Consolidation
+
+Conversations naturally produce near-duplicate memories ("user prefers TypeScript", "user likes TS"). Consolidation is a background maintenance pass that asks an LLM to clean them up:
+
+- **Runs automatically after each decay pass** when `consolidation_enabled: true`. The provider/model pair falls back to the auto-extraction pair when `consolidation_provider` / `consolidation_model` are empty; validation fails only when the resolved pair is incomplete or the provider is not configured.
+- Groups near-duplicate entries per namespace, then applies one LLM decision per batch: **merge** (fold sources into one new entry superseding them all), **supersede** (mark one entry as replaced by another), or **keep**.
+- Merges are transactional: superseded sources remain queryable for history but no longer inject, and vectors are updated alongside.
+- Passes are serialized — a background pass and a manual trigger share one gate so concurrent passes can never double-merge the same sources.
+- Per-batch failures are isolated and counted (`provider_errors`, `skipped_batches`); the pass continues.
+
+You can also trigger a pass on demand — it runs even while `consolidation_enabled` is false, as long as the provider/model pair resolves:
+
+```bash
+curl -X POST http://localhost:8080/admin/memory/consolidate
+# → {"merged": 3, "superseded": 5, "kept": 12, "skipped_batches": 0, "provider_errors": 0}
+```
+
+A 503 (`consolidation_unavailable`) means the provider/model pair does not resolve; a 409 means a pass is already running.
+
+---
+
+## Per-Request Memory Mode
+
+Clients can override memory behavior per request with the `X-Obey-Memory-Mode` header (values match case-insensitively; absent or unrecognized values fall back to configured behavior):
+
+| Value | Behavior |
+|-------|----------|
+| `off` | Skip memory entirely for this request — no injection, no extraction |
+| `read-only` | Inject memories but skip extraction |
+| *(absent)* | Use the configured global / provider / model-group behavior |
 
 ---
 
@@ -300,6 +339,25 @@ curl -X POST http://localhost:8080/admin/memory/entries \
 
 # Delete a specific entry
 curl -X DELETE http://localhost:8080/admin/memory/entries/{id}
+
+# Edit an entry's content
+curl -X PATCH http://localhost:8080/admin/memory/entries/{id} \
+-H 'Content-Type: application/json' \
+-d '{"content": "Uses React 19 and Vite"}'
+
+# Mark one entry as superseded by another active entry
+curl -X POST http://localhost:8080/admin/memory/entries/{id}/supersede \
+-H 'Content-Type: application/json' \
+-d '{"superseded_by": "<target-entry-id>"}'
+
+# Search memories (full-text + optional vector search)
+curl "http://localhost:8080/admin/memory/search?namespace=user::project::myapp&q=typescript"
+
+# Export memories (JSON)
+curl "http://localhost:8080/admin/memory/export?namespace=user::project::myapp"
+
+# Run one consolidation pass immediately (see Memory Consolidation)
+curl -X POST http://localhost:8080/admin/memory/consolidate
 
 # Clear all entries in a namespace
 curl -X DELETE http://localhost:8080/admin/memory/namespaces/{namespace}

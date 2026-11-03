@@ -116,6 +116,25 @@ Shows per-provider:
 
 Within **Metrics Overview**, a panel lists the newest 20 budget alert events (warning / exhausted / reset) from the webhook alert subsystem — event type, scope, and fired-at time, newest first. The feed rides the regular metrics WebSocket snapshot, and events are visible here even when webhook delivery is failing (they come from the delivery ledger).
 
+### In-Flight Requests & Stall Reasons
+
+The dashboard's active-requests view lists currently in-flight requests with a phase badge (pending / primary / retry / failover) and, when a request is momentarily busy on gateway-side work that produces no client output, a **stall-reason pill** explaining the invisible delay:
+
+| Reason | Meaning |
+|--------|---------|
+| `guardrail scan` / `guardrail review` | Pre-call or post-call guardrail processing |
+| `memory recall` | Memory retrieval/injection before dispatch |
+| `buffering` | Buffered dispatch — streaming upstream and reassembling SSE before the first client byte |
+| `codex search` | Codex web-search round (search + resubmission) |
+| `tool disclosure` | Synthetic tool call resolved locally, model resubmitted |
+| `reasoning nudge` | Same-provider continuation after a reasoning-only turn |
+| `retry backoff` | Backoff sleep before the next same-provider attempt |
+| `rate-limit wait` | Waiting for a local provider rate-limit admission token |
+| `cache lookup` | Semantic-cache (embedding) lookup before the first provider attempt |
+| `smart routing` | Smart-routing planning: classification, internal cache, budget, tiers |
+
+This makes pre-dispatch delays explainable — e.g. a request showing `smart routing` or `cache lookup` is doing visible-nothing-but-real work, not hanging.
+
 ### Log Viewer
 
 ![Log Viewer](images/dashboard-logs.png)
