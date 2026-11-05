@@ -58,6 +58,8 @@ admin:
 
 When auth is enabled, all admin endpoints require HTTP Basic Auth. Credentials are resolved from environment variables at runtime.
 
+**No-login local access:** when the gateway binds to a loopback address (fresh tray builds default `config.yaml` to `127.0.0.1`), `/admin` and `/dashboard` resolve to loopback-open mode — reachable only from the local machine, with no login prompt. Non-loopback binds (e.g. `0.0.0.0`) require auth: enable it via `ADMIN_USERNAME`/`ADMIN_PASSWORD` env vars, or acknowledge the exposure explicitly with `admin.auth.allow_unauthenticated_non_loopback: true`. The tray shows a one-time-per-start toast when an existing `0.0.0.0` config leaves the admin panel locked.
+
 ---
 
 ## Dashboard

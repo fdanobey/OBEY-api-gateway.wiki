@@ -94,6 +94,17 @@ When auth is enabled:
 - The dashboard remains publicly accessible (for monitoring displays)
 - Invalid credentials return `401 Unauthorized`
 
+### Loopback-Open Mode (Tray Default)
+
+When the gateway binds to a loopback address (`127.0.0.1`/`localhost`), admin security resolves to **loopback-open**: `/admin` and `/dashboard` are reachable only from the local machine and require no login. Fresh tray-build first runs get this behavior automatically — the bootstrap writes `config.yaml` with `host: "127.0.0.1"`. Existing config files are never modified by bootstrap; headless builds still default to `0.0.0.0`.
+
+Non-loopback binds fail closed to login-required unless deliberately opened. To expose the gateway on the LAN:
+
+1. Set `server.host: "0.0.0.0"`, **and**
+2. Either enable admin auth (`ADMIN_USERNAME`/`ADMIN_PASSWORD` env vars), **or** set `admin.auth.allow_unauthenticated_non_loopback: true` as an explicit acknowledgment of the risk.
+
+Tray users with an existing `0.0.0.0` config that locks the admin panel see a one-time-per-start toast: "Admin panel requires login — Set ADMIN_USERNAME/ADMIN_PASSWORD env vars, or set server.host to 127.0.0.1 in config.yaml".
+
 ---
 
 ## API Key Resolution Safety
