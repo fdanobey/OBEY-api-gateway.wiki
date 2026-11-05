@@ -23,7 +23,7 @@ The release build includes system tray integration:
 - Single-instance enforcement (second launch brings existing instance to front)
 - Notification when already running
 
-First run writes a default `config.yaml` bound to `127.0.0.1` (local-only). With this loopback bind, the admin panel and dashboard are reachable only from the local machine and require no login. To serve the LAN instead, set `server.host: "0.0.0.0"` and either enable admin auth (`ADMIN_USERNAME`/`ADMIN_PASSWORD` env vars) or set the `allow_unauthenticated_non_loopback` acknowledgment — non-loopback binds without credentials fail closed to login-required. Existing config files are never modified.
+First run writes a default `config.yaml` bound to `127.0.0.1` (local-only). With this loopback bind and admin auth not explicitly enabled, the admin panel and dashboard are reachable only from the local machine and require no login. To serve the LAN instead, set `server.host: "0.0.0.0"` and either enable admin auth (`ADMIN_USERNAME`/`ADMIN_PASSWORD` env vars) or set the `allow_unauthenticated_non_loopback` acknowledgment — non-loopback binds without credentials fail closed to login-required (legacy configs with no admin auth section at all stay open with startup warnings). Existing config files are never modified.
 
 ### Running as a Windows Service
 
