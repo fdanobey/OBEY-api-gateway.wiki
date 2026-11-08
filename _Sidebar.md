@@ -1,4 +1,4 @@
-## OBEY API Gateway
+﻿## OBEY API Gateway
 **[Home](Home)**
 ---
 ### Getting Started
@@ -28,6 +28,7 @@
 - [OAuth & Codex](OAuth-and-Codex)
 - [GitHub Copilot Provider](GitHub-Copilot-Provider)
 ### Operations
+- [OpenTelemetry Trace Export](OpenTelemetry-Trace-Export)
 - [Admin Panel & Dashboard](Admin-Panel-and-Dashboard)
 - [Security](Security)
 ---
