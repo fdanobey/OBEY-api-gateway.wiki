@@ -136,9 +136,48 @@ Failed requests are retried within a provider before failing over to the next:
 retry:
   max_retries_per_provider: 1       # Retries per provider
   backoff_sequence_seconds: [1, 2, 4]
+  upstream_retry_after_max_wait_ms: 0 # Bounded primary 429 wait (0 = off, max 60000, 15000 recommended)
 ```
 
-Retries use exponential backoff and only trigger for transient errors (5xx, timeouts, network errors). Permanent errors (4xx) fail immediately.
+Retries use the backoff sequence below and trigger only for the error classes marked "retry" in the classification table above. All other classes fail over immediately.
+
+### Retry Classification (Unified)
+
+Both the buffered dispatch stack and the streaming pass-through stack now use one policy table, so behavior is identical in either mode:
+
+| Error class | Behavior |
+|-------------|----------|
+| Timeout-class (TTFB, total, chunk timeout; upstream 504/524) | Fail over immediately — no same-provider retry (unchanged, per ADR 0001) |
+| 429, 503, other 4xx | Fail over immediately — no same-provider retry |
+| 500/501/502/5xx, 408, network/body-read errors | Retry the same provider, up to `max_retries_per_provider` |
+
+### Jittered Backoff
+
+Retry backoff delay is uniformly randomized within ±`jitter_ratio` of the `backoff_sequence_seconds` value, using a real RNG. With jitter disabled (ratio 0), the exact sequence values apply (1, 2, 4 by default — unchanged).
+
+### Retry Budget (Zero-Config)
+
+Concurrent same-provider retries per provider are capped at max(3, 20% of active requests). When the budget is exhausted, the gateway fails over immediately and records a `retry_budget_exhausted` attempt row. First attempts are never delayed.
+
+### Deadline Cap
+
+Retries whose backoff would exceed the request's effective deadline are not scheduled — the request fails over (or returns) instead of overshooting the deadline.
+
+### Bounded Primary 429 Wait
+
+`retry.upstream_retry_after_max_wait_ms` (u64; 0 = off = current behavior; valid 0–60000; 15000 recommended) enables a bounded wait for the **primary** provider when it returns 429 with a parseable Retry-After hint:
+
+- The gateway waits the full Retry-After only while it stays within `upstream_retry_after_max_wait_ms` — once per request, holding no admission permit and raced against the request deadline — then retries the primary through normal admission. An over-cap Retry-After is not clamped: no wait, cooldown + failover.
+- Non-primary 429s, waits over budget, a second 429, or a hint of 0 keep the existing behavior: cooldown + failover.
+- Also configurable as a numeric control in the Admin UI's Retry Configuration fieldset (same range and help text).
+
+### Attempt Count Header
+
+Every response — buffered or streaming, success or failure — carries `x-obey-attempt-count`: the total attempt rows recorded in the request ledger for that request, counting upstream sends plus recorded skips (`circuit_open_skip`, `rate_limit_skip`, `retry_budget_exhausted`, `rate_limit_wait`). A request that never fails over reports 1; an exact- or semantic-cache hit reports 0, since no upstream dispatch occurs. On streaming responses whose headers commit before dispatch completes, the value is the best-known count at header time.
+
+### Sticky Cache Re-Pin on Failover
+
+When failover moves a request to a different provider, a sticky prompt-cache entry is re-pinned to the successful provider (prefix hash and TTL preserved). Each re-pin emits a debug log and increments the `obey_api_sticky_repins_total` metric (visible in `/metrics` when Prometheus is enabled).
 
 ---
 
@@ -165,21 +204,32 @@ models:
     priority: 2      # Cheaper fallback
 ```
 
----
+### Smart Routing Tier Overflow
 
-## Cache-Aware Routing
+When Smart Routing selects a tier, the models in that tier are tried first. If they are all unavailable (circuit open, cooldown) or fail, the rest of the group's context-safe models (untiered, other tiers, non-specialists) are tried next, in the same priority/cost/latency order. Models whose context window is too small for the request are never added. Pinned requests are unaffected.
 
-When providers support prompt caching, the gateway can keep a conversation aligned with the provider that already holds its cached prefix, inject `cache_control` breakpoints for explicit-cache providers, and factor cached-token pricing into the equal-priority cost sort. This is configured under the **Routing Settings** tab alongside Retry and Reasoning Compatibility.
+### Smart Routing Decision Log
 
-![Routing Settings](images/admin-routing.png)
+Each request with a (non-bypassed) Smart Routing decision logs one content-free INFO line, at most once per request even when a streaming request fails over and is re-planned, so `journalctl -u obey-api-gateway -f` shows why a tier was chosen:
 
-See [Cache-Aware Routing](Cache-Aware-Routing) for full details.
+```
+INFO Smart routing decision trace_id=... group=coding tier=balanced score=0.412 classifier_configured=jev classifier_used=heuristic task_type=code_generation blended=false fallback_reason=low_confidence candidates=2 overflow=3 context_filtered=false escalated=false classifier_latency_ms=184.0
+```
 
----
+`fallback_reason` appears when the configured classifier fell back to the heuristic:
 
-## Reasoning-Model Failover
+- `low_confidence`
+- `timeout`
+- `backend`: System One still returned a retryable status (such as 429 or 503) after retries, or returned 401/403 or 413
+- `invalid_output`: System One returned 422, or the score was outside 0–1
+- `unavailable`: no classifier is attached, the call hit a transport error or another HTTP status, or the response could not be read
+- `no_jev_at_endpoint`
 
-Failing a reasoning model over to a different model family can corrupt context or trigger 400 errors if the previous model's reasoning state (thinking blocks, `reasoning_content`, and similar) is replayed as-is. The gateway's [Reasoning Compatibility](Reasoning-Compatibility) layer detects that state, strips or preserves it based on the source and target families, and normalizes reasoning parameters for the target — enabled by default so cross-model failover stays safe.
+With `fallback_policy: blend`, a low-confidence System One score is mixed with the heuristic instead: `classifier_used=jev blended=true confidence=...`. With `fallback_policy: fallback`, the confidence that missed the threshold is logged at DEBUG (`System One low confidence; using heuristic`).
+
+Failures other than low confidence also log a WARN (`Smart routing classifier failed`) at most once per 60 s per classifier and reason. When a System One call returns an error, a second rate-limited WARN (`System One classifier call failed`) adds the error class and HTTP status. If the classifier's own timeout expires first, only the first WARN is logged.
+
+Pinned and bypassed requests log no decision line. A buffered request logs its line after it succeeds, so a request that fails on every provider logs none, the same as the decision metric. A streaming request logs its line when the upstream stream is set up, and the line stays even if the stream fails later.
 
 ---
 
