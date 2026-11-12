@@ -13,6 +13,7 @@
 - [Reasoning Compatibility](Reasoning-Compatibility)
 - [Assistants & Responses API](Assistants-and-Responses-API)
 - [Anthropic Messages Front Door](Anthropic-Messages-Front-Door)
+- [Decisions API](Decisions-API)
 - [Streaming](Streaming)
 - [Models Endpoint Metadata](Models-Endpoint-Metadata)
 - [Caching](Caching)
