@@ -21,6 +21,7 @@
 - [Tool Definition Compression](Tool-Definition-Compression)
 - [Structured Output](Structured-Output)
 - [Persistent Memory](Persistent-Memory)
+- [Multi-Core Utilization](Multi-Core-Utilization)
 ### Access Control
 - [Virtual Keys](Virtual-Keys)
 - [Budgets & Alerts](Budgets-and-Alerts)

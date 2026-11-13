@@ -47,6 +47,7 @@ The Persistent Memory tab provides:
 - **Decay and limits** — schedule frequency, max entries per namespace
 - **Sensitive content** — allow/block PII-like content
 - **Automatic Extraction** — provider/model for extracting memories from conversations
+- **Consolidation** — on-demand pass trigger, max concurrent batches (1–8), background job status
 - **Vector Search (Qdrant)** — optional semantic retrieval alongside BM25 lexical search
 - **Memory Store — Live Stats** — entry count, namespaces, avg relevance, storage size
 - **Memory Browser** — list entries by namespace, clear namespaces
@@ -70,7 +71,8 @@ memory:
   decay_schedule_hours: 24
   consolidation_enabled: false
   consolidation_provider: openai       # optional; falls back to auto_extract_provider
-  consolidation_model: gpt-4.1-mini    # optional; falls back to auto_extract_model
+  consolidation_model: gpt-4.1-mini # optional; falls back to auto_extract_model
+  consolidation_max_concurrent_batches: 2
   max_memories_per_namespace: 1000
   allow_sensitive_storage: false
   show_feedback: true
@@ -102,6 +104,7 @@ memory:
 | `consolidation_enabled` | `false` | Run memory consolidation after each decay pass (see below) |
 | `consolidation_provider` | — | Provider for consolidation decisions; empty falls back to `auto_extract_provider` |
 | `consolidation_model` | — | Model for consolidation decisions; empty falls back to `auto_extract_model` |
+| `consolidation_max_concurrent_batches` | `2` | Batches processed in parallel during one pass (1–8); out-of-range values are rejected on load and hot-reload before activation |
 | `max_memories_per_namespace` | `1000` | Maximum entries per namespace before eviction (1–100000) |
 | `allow_sensitive_storage` | `false` | When disabled, PII-like content is rejected |
 | `show_feedback` | `true` | Include memory metadata in response headers |
@@ -202,17 +205,72 @@ Conversations naturally produce near-duplicate memories ("user prefers TypeScrip
 - **Runs automatically after each decay pass** when `consolidation_enabled: true`. The provider/model pair falls back to the auto-extraction pair when `consolidation_provider` / `consolidation_model` are empty; validation fails only when the resolved pair is incomplete or the provider is not configured.
 - Groups near-duplicate entries per namespace, then applies one LLM decision per batch: **merge** (fold sources into one new entry superseding them all), **supersede** (mark one entry as replaced by another), or **keep**.
 - Merges are transactional: superseded sources remain queryable for history but no longer inject, and vectors are updated alongside.
+- Batches within one pass run with bounded parallelism: at most `consolidation_max_concurrent_batches` (default 2, range 1–8) provider calls are in flight at once. A failing batch is recorded in the pass-level error summary and does not abort its siblings; the pass continues.
 - Passes are serialized — a background pass and a manual trigger share one gate so concurrent passes can never double-merge the same sources.
-- Per-batch failures are isolated and counted (`provider_errors`, `skipped_batches`); the pass continues.
 
-You can also trigger a pass on demand — it runs even while `consolidation_enabled` is false, as long as the provider/model pair resolves:
+`consolidation_max_concurrent_batches` is validated on config load and on hot-reload; a value outside 1–8 is rejected before activation, so the running gateway never picks up an invalid bound. A hot-reloaded value applies to the next pass without a restart. The Admin Panel's Persistent Memory tab exposes the same control (Max Concurrent Batches, 1–8) alongside the pass trigger.
+
+### Triggering a Pass On Demand
+
+`POST /admin/memory/consolidate` starts the pass as a **background job** and returns immediately — the endpoint no longer runs the pass inline, so a large store can no longer run into request timeouts. A manual trigger runs even while `consolidation_enabled` is false, as long as the provider/model pair resolves:
 
 ```bash
 curl -X POST http://localhost:8080/admin/memory/consolidate
-# → {"merged": 3, "superseded": 5, "kept": 12, "skipped_batches": 0, "provider_errors": 0}
+# HTTP 202 Accepted
+# → {"job_id": "0b6c2f3e-1d4a-4c6f-9e2d-8a7b5c3f1e0d",
+#    "status_url": "/admin/memory/consolidation/status"}
 ```
 
-A 503 (`consolidation_unavailable`) means the provider/model pair does not resolve; a 409 means a pass is already running.
+Errors at trigger time:
+
+- `503` `consolidation_unavailable` — the provider/model pair does not resolve through the fallback chain (`consolidation_provider` → `auto_extract_provider`)
+- `409` `consolidation_in_progress` — a pass (manual job or post-decay background pass) is already running
+
+### Job Status
+
+`GET /admin/memory/consolidation/status` reports the most recent job. Before any pass has ever run it answers `{"job": null}`; afterwards:
+
+```json
+{
+  "job_id": "0b6c2f3e-1d4a-4c6f-9e2d-8a7b5c3f1e0d",
+  "state": "running",
+  "started_at": "2026-11-13T10:04:11Z",
+  "namespaces_total": 12,
+  "namespaces_done": 4,
+  "batches_total": 31,
+  "batches_done": 9
+}
+```
+
+Once the pass reaches a terminal state:
+
+```json
+{
+  "job_id": "0b6c2f3e-1d4a-4c6f-9e2d-8a7b5c3f1e0d",
+  "state": "completed",
+  "started_at": "2026-11-13T10:04:11Z",
+  "finished_at": "2026-11-13T10:06:38Z",
+  "namespaces_total": 12,
+  "namespaces_done": 12,
+  "batches_total": 31,
+  "batches_done": 31,
+  "counts": {"merged": 3, "superseded": 5, "kept": 23, "skipped_batches": 0, "provider_errors": 0}
+}
+```
+
+Fields:
+
+| Field | Description |
+|-------|-------------|
+| `job_id` | UUID of the most recent job (a new trigger replaces the previous record) |
+| `state` | `running`, `completed`, or `failed` |
+| `started_at` / `finished_at` | Pass boundaries; `finished_at` appears only in terminal states |
+| `namespaces_total` / `namespaces_done` | Namespace progress counters |
+| `batches_total` / `batches_done` | Batch progress counters |
+| `counts` | Result counts once finished: `merged`, `superseded`, `kept`, `skipped_batches`, `provider_errors` |
+| `error_summary` | Content-free error classes with counts, e.g. `[{"class": "provider_error", "count": 2}]`; present only when something failed |
+
+A pass is `failed` when the pass itself hit an infrastructure error or when every batch failed; if at least one batch succeeded, the state is `completed` and any per-batch failures appear in `error_summary`. The status payload carries counters and error classes only — never memory content, provider payloads, or credentials. The same last-pass summary is available through `/admin/memory/stats` under `consolidation`, and the Admin Panel's memory panel displays the live job status.
 
 ---
 
@@ -356,8 +414,11 @@ curl "http://localhost:8080/admin/memory/search?namespace=user::project::myapp&q
 # Export memories (JSON)
 curl "http://localhost:8080/admin/memory/export?namespace=user::project::myapp"
 
-# Run one consolidation pass immediately (see Memory Consolidation)
+# Start one consolidation pass in the background (202 + job id; see Memory Consolidation)
 curl -X POST http://localhost:8080/admin/memory/consolidate
+
+# Status of the most recent consolidation job
+curl http://localhost:8080/admin/memory/consolidation/status
 
 # Clear all entries in a namespace
 curl -X DELETE http://localhost:8080/admin/memory/namespaces/{namespace}
@@ -415,6 +476,7 @@ volumes:
 
 ## Next Steps
 
+- [Multi-Core Utilization](Multi-Core-Utilization) — consolidation concurrency and request-path CPU offload
 - [Virtual Keys](Virtual-Keys) — namespace isolation via virtual keys
 - [Configuration](Configuration) — full config reference
 - [Admin Panel & Dashboard](Admin-Panel-and-Dashboard) — web UIs

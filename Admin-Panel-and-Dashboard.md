@@ -235,9 +235,11 @@ curl -X POST http://localhost:8080/admin/memory/entries \
   -H 'Content-Type: application/json' \
   -d '{"namespace":"user::project::myapp","memory_type":"fact","content":"Uses React 19"}'
 curl -X DELETE http://localhost:8080/admin/memory/entries/{id}            # Delete entry
-curl -X DELETE http://localhost:8080/admin/memory/namespaces/{namespace}  # Clear namespace
-curl http://localhost:8080/admin/memory/stats                             # Store statistics
-curl http://localhost:8080/admin/memory/projects                          # Detected projects
+curl -X DELETE http://localhost:8080/admin/memory/namespaces/{namespace} # Clear namespace
+curl http://localhost:8080/admin/memory/stats # Store statistics
+curl http://localhost:8080/admin/memory/projects # Detected projects
+curl -X POST http://localhost:8080/admin/memory/consolidate # Start background consolidation pass (202 + job_id)
+curl http://localhost:8080/admin/memory/consolidation/status # Consolidation job status
 ```
 
 ### ONNX Assets
