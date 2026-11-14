@@ -34,6 +34,7 @@ AI providers go down. Rate limits hit. Models get deprecated. OBEY handles all o
 | [Tool Definition Compression](Tool-Definition-Compression) | Multi-stage pipeline to reduce tool/function definition token overhead with feedback loop |
 | [Structured Output Validation](Structured-Output) | JSON Schema validation of model responses with automatic corrective retries |
 | [Persistent Memory](Persistent-Memory) | Cross-session memory extraction, decay, and injection with namespace isolation |
+| [Prompt Library](Prompt-Library) | Versioned prompt templates with movable environment labels, consumed via a `prompt` body field on `/v1/chat/completions` |
 | [Virtual Key Management](Virtual-Keys) | Per-caller keys with budgets, rate limits, model access, expiry |
 | [Budgets & Alerts](Budgets-and-Alerts) | Provider and virtual-key budgets with warn/exhausted thresholds and Standard Webhooks alert delivery |
 | [Cost Reports](Cost-Reports) | Billing-grade cost aggregation by day, provider, model, or virtual key with CSV export and reconciliation |
