@@ -59,7 +59,21 @@ Authenticate → Model Access → Budget Check → Rate Limit → Forward → Re
 | `requests_per_minute` | Per-key RPM token-bucket | `429` + `Retry-After` |
 | `tokens_per_minute` | Per-key TPM rolling 60s window | `429` + `Retry-After` |
 | `model_access` | Whitelist of model group names (omit = allow all) | `403` on denial |
+| `priority` | Admission ordering integer `0`–`1000` (default `0`, higher = admitted first) | Orders the rate-limit wait queue |
 | `expires_in` | `never`, `1_year`, `6_months`, `3_months`, `1_month`, `2_weeks`, `1_week`, `3_days`, `1_day` | `401` after expiry |
+
+---
+
+## Priority & Admission Ordering
+
+When a provider's local rate bucket is contended, waiting requests are admitted in `priority` **descending** order; requests with equal priority are admitted FIFO. The wait itself stays bounded by the existing `rate_limit_max_wait_ms` setting — if the deadline passes before a token becomes available, the request takes the existing `rate_limit_skip` → failover path, unchanged.
+
+What priority does **not** change:
+
+- **Per-key RPM/TPM rejection** and `Retry-After` behavior are unaffected.
+- **Accounting is unchanged** — exactly one token per real upstream request (see [ADR 0002](https://github.com/fdanobey/OBEY-api-gateway/blob/development/docs/adr/0002-provider-rate-limit-accounting.md)).
+- **No reservations** — priority orders admission only. It never reserves, partitions, or re-caps provider capacity.
+- **No authorization** — model access and budgets are evaluated exactly as before.
 
 ---
 
@@ -73,6 +87,11 @@ curl -X POST http://localhost:8080/admin/keys \
   -H 'Content-Type: application/json' \
   -d '{"name":"team-a","budget_limit_usd":50,"budget_window":"monthly","requests_per_minute":60}'
 
+# Create a key with admission priority (admitted first when the rate bucket is contended)
+curl -X POST http://localhost:8080/admin/keys \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"team-a-critical","priority":100,"requests_per_minute":60}'
+
 # List all keys
 curl http://localhost:8080/admin/keys
 
@@ -84,6 +103,11 @@ curl -X PATCH http://localhost:8080/admin/keys/{id} \
   -H 'Content-Type: application/json' \
   -d '{"budget_limit_usd":100}'
 
+# Update priority (null resets it to 0)
+curl -X PATCH http://localhost:8080/admin/keys/{id} \
+  -H 'Content-Type: application/json' \
+  -d '{"priority":250}'
+
 # Revoke (key becomes unusable immediately)
 curl -X POST http://localhost:8080/admin/keys/{id}/revoke
 
@@ -93,6 +117,8 @@ curl -X DELETE http://localhost:8080/admin/keys/{id}
 # Per-key usage over a time range
 curl "http://localhost:8080/admin/keys/{id}/usage?start=2024-01-01T00:00:00Z&end=2024-01-31T23:59:59Z"
 ```
+
+`priority` appears in list and get responses alongside the other constraints.
 
 ---
 
@@ -104,7 +130,8 @@ The **Virtual Keys** tab provides a complete management interface:
 
 Features:
 - Searchable/sortable key table with budget and expiry warnings
-- Create/edit forms with all constraint options
+- Create/edit forms with all constraint options, including priority
+- Priority column in the key table
 - One-time key reveal on creation
 - Revoke/delete confirmations
 - 30-day per-key usage chart
