@@ -6,6 +6,14 @@ Reports are read-only, require no configuration, and never read in-memory gauges
 
 ---
 
+## Admin Panel
+
+The Cost Reports tab runs the same reports from the admin panel with preset ranges, grouping dropdowns, provider/key filters, and CSV/JSON export:
+
+![Cost Reports Admin](images/admin-cost-reports.png)
+
+---
+
 ## Cost Report Endpoint
 
 ```text

@@ -29,6 +29,14 @@ The entire configuration can be managed visually through the Admin Panel:
 
 ![Admin Panel - Server Settings](images/admin-panel.png)
 
+Context-window management (truncation, sliding window, tool-result pruning, summarization) has its own **Context** tab:
+
+![Admin Panel - Context Settings](images/admin-context.png)
+
+Request/response logging is configured in the **Logging** tab (body logging, size caps, retention, excluded fields):
+
+![Admin Panel - Logging Settings](images/admin-logging.png)
+
 ---
 
 ## Minimal Configuration

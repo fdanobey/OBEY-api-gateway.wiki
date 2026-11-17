@@ -96,6 +96,7 @@ Zero additional configuration. The search runs through the ChatGPT Codex search 
 
 ## Observability
 
+- Admin panel: the Server Settings page shows the Web Search section with backend, key env, and a readiness badge (`Brave ready`, `Missing key`, `OAuth inactive`, or `Disabled`).
 - Prometheus: `obey_web_search_tool_executions_total{backend}` and `obey_web_search_latency_ms{backend}`.
 - Request log attempt rows with classes `web_search_success`, `web_search_error`, `web_search_validation_error`, and `web_search_budget_exhausted`, each carrying a truncated query.
 

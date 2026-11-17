@@ -157,6 +157,10 @@ This allows different sensitivity levels for different callers — tighter for e
 
 ## Admin API
 
+Loop detection is configured in the admin panel's **Loop Detection** tab:
+
+![Loop Detection Admin](images/admin-loop-detection.png)
+
 ### List Sessions
 
 ```

@@ -10,6 +10,8 @@ The feature is disabled by default, fully self-hosted, and fail-open: trace expo
 
 Add an `opentelemetry` section to `config.yaml` (or use the admin panel's Tracing page):
 
+![Tracing Admin](images/admin-tracing.png)
+
 ```yaml
 opentelemetry:
   enabled: true

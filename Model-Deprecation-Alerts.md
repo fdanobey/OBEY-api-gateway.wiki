@@ -148,6 +148,8 @@ The emission side is deliberately quiet:
 
 The admin panel exposes the feature under **Model Deprecations**:
 
+![Model Deprecations Admin](images/admin-model-deprecations.png)
+
 - Status table: per `provider:model` row — retirement date, days remaining, evidence source, recent request count, and gone state.
 - **Scan now** button (backed by `POST /admin/model-deprecations/scan`): starts a scan pass immediately, or reports `already_running` when one is in flight.
 - Per-model override fields (Deprecation Date, Replacement Model) in the model edit dialog, editing the same config fields hot-reload applies.

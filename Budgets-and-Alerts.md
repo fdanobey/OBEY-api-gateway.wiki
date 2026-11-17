@@ -220,6 +220,10 @@ Also enforce a **timestamp tolerance** (e.g., reject deliveries whose `webhook-t
 
 ## Configuration
 
+Webhook endpoints are managed in the admin panel's **Webhooks** tab (URL, secret, event filters, test send, delivery ledger):
+
+![Webhooks Admin](images/admin-webhooks.png)
+
 ### YAML
 
 ```yaml

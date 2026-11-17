@@ -4,6 +4,10 @@ OBEY ships a self-hosted, versioned **prompt library**: named chat prompt templa
 
 The library is dormant by default (schema init only) until the first prompt is created. Storage is a local SQLite file (`prompt_library.database_path`, default `./prompts.db`); no external services are involved.
 
+The admin panel's **Prompts** tab manages prompts, versions, labels, and diffs:
+
+![Prompt Library Admin](images/admin-prompts.png)
+
 ---
 
 ## Calling a prompt

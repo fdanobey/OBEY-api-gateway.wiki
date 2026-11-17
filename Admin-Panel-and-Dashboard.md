@@ -28,11 +28,15 @@ The Admin Panel provides a visual interface for managing all gateway configurati
 | **Context** | Context window management, truncation strategy |
 | **Streaming** | SSE reliability configuration, keep-alive, truncation retry |
 | **Loop Detection** | Session tracking, confidence thresholds, signal weights, enforcement |
-| **Virtual Keys** | Key creation, management, budgets, rate limits, usage tracking |
+| **Virtual Keys** | Key creation, management, budgets, rate limits, admission priority, usage tracking |
 | **Webhooks** | Budget-alert endpoints (URL/secret/event filters), test send, delivery ledger, private-host allowlist |
 | **Guardrails** | Quick Setup wizard, custom rules, Advanced pipeline configuration |
 | **Structured Output** | JSON Schema validation settings, retries, passthrough providers |
 | **Persistent Memory** | Memory store config, browser, extraction, vector search, live stats |
+| **Model Deprecations** | Deprecation status table, scan-now trigger, per-model overrides, warn window |
+| **Tracing** | OpenTelemetry OTLP/HTTP export settings |
+| **Cost Reports** | Ledger-backed cost aggregation by day/provider/model/virtual key with CSV/JSON export |
+| **Prompts** | Versioned prompt templates, labels, diffs, change notes |
 
 ### Configuration Actions
 
@@ -80,6 +84,7 @@ The Dashboard provides real-time metrics, provider health, and log viewing via W
 | **Compression** | Token compression events/timelines, tool compression statistics (reduction ratio, pruning, feedback levels, progressive disclosure) |
 | **Recent Errors** | Latest error logs with details |
 | **Memory** | Persistent memory events timeline (injections, extractions, evictions), event type distribution, namespace activity |
+| **Smart Routing** | Classifier status, Jev/Laya endpoints, confidence gates, cascade, budgets, A/B results |
 | **Log Viewer** | Searchable, filterable request log table with body viewing |
 
 ### Real-Time Metrics
@@ -113,6 +118,36 @@ Shows per-provider:
 - Average latency
 - Error rate
 - Request count
+
+### Cost Breakdown
+
+![Cost Breakdown](images/dashboard-costs.png)
+
+Live cost totals by provider with a trend chart, fed by the metrics WebSocket snapshot.
+
+### Compression
+
+![Compression](images/dashboard-compression.png)
+
+Live token/tool compression savings (latest 500 events), savings timeline, level distribution, and top model/provider dimensions.
+
+### Recent Errors
+
+![Recent Errors](images/dashboard-errors.png)
+
+Final failures and per-attempt rows (failover/retry) with stable error-class labels, status codes, and trace ids.
+
+### Memory
+
+![Memory](images/dashboard-memory.png)
+
+Persistent-memory counters (injections, extractions, evictions), event timeline, event type distribution, and per-namespace activity.
+
+### Smart Routing
+
+![Smart Routing](images/dashboard-smart-routing.png)
+
+Classifier status (heuristic/ML/Jev/Laya), confidence gates, cascade, budgets, and A/B test results.
 
 ### Recent Budget Alerts
 
