@@ -38,6 +38,7 @@ AI providers go down. Rate limits hit. Models get deprecated. OBEY handles all o
 | [Virtual Key Management](Virtual-Keys) | Per-caller keys with budgets, rate limits, model access, expiry |
 | [Budgets & Alerts](Budgets-and-Alerts) | Provider and virtual-key budgets with warn/exhausted thresholds and Standard Webhooks alert delivery |
 | [Spend Pace Forecasting](Spend-Pace-Forecasting) | Projected end-of-window spend, exhaustion dates, and `budget.forecast.warning` alerts from durable state |
+| [Performance Alerts](Performance-Alerts) | Daily observed-vs-baseline comparison for spend, traffic, latency, and error rate, with `performance.anomaly` webhooks |
 | [Cost Reports](Cost-Reports) | Billing-grade cost aggregation by day, provider, model, or virtual key with CSV export and reconciliation |
 | [Guardrail Pipelines](Guardrail-Pipelines) | PII redaction, content moderation, prompt injection detection |
 | [Agent Loop Detection](Agent-Loop-Detection) | Detects and breaks repetitive agent loops with graduated enforcement |
